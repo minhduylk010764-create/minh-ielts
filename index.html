@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lộ Trình Luyện Nói IELTS 4.0 → 5.5</title>
-  <!-- Firebase Compat SDK (App + Cloud Firestore) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <!-- Firebase Compat SDK v10.14.1 (App + Cloud Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
     /* =========================================================================
        1. DESIGN TOKENS — Calm Minimalist Light UI
@@ -884,15 +884,17 @@
 
   <script>
     // =========================================================
-    // DÁN FIREBASE CONFIG CỦA BẠN VÀO ĐÂY TRƯỚC KHI UP LÊN GITHUB
+    // CẤU HÌNH FIREBASE CHÍNH THỨC (ĐÃ GẮN SẴN CHO GITHUB PAGES)
     // =========================================================
     const MY_FIREBASE_CONFIG = {
-      apiKey: "",
-      authDomain: "",
-      projectId: "",
-      storageBucket: "",
-      messagingSenderId: "",
-      appId: ""
+      apiKey: "AIzaSyBGrSWwPHzW9ZXeSjuJcOe-C7O9256F9I0",
+      authDomain: "speaking-learning-schedule.firebaseapp.com",
+      databaseURL: "https://speaking-learning-schedule-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "speaking-learning-schedule",
+      storageBucket: "speaking-learning-schedule.firebasestorage.app",
+      messagingSenderId: "296206427667",
+      appId: "1:296206427667:web:148e5964af9607269581e6",
+      measurementId: "G-F2CCMFEC63"
     };
 
     const TEACHER_PASSCODE = "2004";
@@ -1345,7 +1347,8 @@ service cloud.firestore {
       // Teacher context
       teacherTab: 'students', // 'students' | 'classes' | 'templates' | 'firebase'
       teacherClassId: '',
-      teacherTemplateWeek: 1
+      teacherTemplateWeek: 1,
+      teacherSearch: ''
     };
 
     // =========================================================================
@@ -2505,7 +2508,7 @@ service cloud.firestore {
 
     function renderConnectionPill() {
       if (fb.connected) {
-        return `<span class="pill pill-teal"><span class="pill-dot"></span>Firebase Realtime</span>`;
+        return `<span class="pill pill-teal"><span class="pill-dot"></span>Đã kết nối Firebase: ${esc(fb.projectId)}</span>`;
       }
       return `<span class="pill pill-amber"><span class="pill-dot"></span>Chế độ dùng thử (chưa nối Firebase)</span>`;
     }
@@ -2552,9 +2555,14 @@ service cloud.firestore {
                   <select id="login-class" class="select">
                     ${appState.classes.length
                       ? appState.classes.map(c => `<option value="${esc(c.id)}">${esc(c.name)}${c.whitelistEnabled ? ' (Theo danh sách)' : ''}</option>`).join('')
-                      : `<option value="">Chưa có lớp nào (Giáo viên cần tạo lớp trước)</option>`}
+                      : `<option value="">Chưa có lớp học nào trên hệ thống</option>`}
                   </select>
                 </div>
+                ${!appState.classes.length ? `
+                  <div class="banner banner-amber" style="margin-bottom:14px;">
+                    <div>Giáo viên chưa tạo lớp trên hệ thống — vui lòng báo giáo viên vào mục <strong>Giáo viên</strong> để tạo lớp.</div>
+                  </div>
+                ` : ''}
                 <div class="field-group">
                   <label class="field-label" for="login-name">Họ và tên</label>
                   <input id="login-name" type="text" class="input" placeholder="VD: Minh Anh" autocomplete="name" />
@@ -2564,11 +2572,9 @@ service cloud.firestore {
                   <input id="login-phone3" type="text" inputmode="numeric" maxlength="3" class="input tabular" placeholder="VD: 482" />
                 </div>
                 <button type="submit" class="btn btn-primary btn-full" ${!appState.classes.length ? 'disabled' : ''}>Tiếp tục →</button>
-                ${!fb.connected ? `
-                  <p class="section-desc" style="margin-top:14px; font-size:12px; text-align:center;">
-                    Dùng thử nhanh: chọn <strong>K1</strong>, nhập tên bất kỳ để đi qua từng bước, hoặc <strong>Minh Anh + 482</strong> để xem học viên đang học dở.
-                  </p>
-                ` : ''}
+                <p class="section-desc" style="margin-top:14px; font-size:12px; text-align:center;">
+                  Nhập đúng Tên và 3 số cuối SĐT khi đổi điện thoại để tự động đồng bộ tiến độ.
+                </p>
               </form>
             ` : `
               <form onsubmit="handleTeacherLogin(event)">
@@ -3255,25 +3261,32 @@ service cloud.firestore {
       if (!cls) {
         return `
           <section class="card" style="text-align:center; padding:32px 20px;">
-            <h2 class="section-title" style="margin-bottom:6px;">Chưa có lớp học nào trên hệ thống</h2>
-            <p class="section-desc" style="margin-bottom:16px;">Bạn có thể tạo lớp mới ở tab Lớp học &amp; Danh sách hoặc khởi tạo nhanh 2 lớp mẫu K1, K2.</p>
-            <button type="button" class="btn btn-primary" onclick="appState.teacherTab='firebase'; render();">Đi tới Cài đặt Firebase</button>
+            <h2 class="section-title" style="margin-bottom:6px;">Chưa có lớp học nào trên Firebase</h2>
+            <p class="section-desc" style="margin-bottom:18px;">Bạn có thể khởi tạo nhanh 2 lớp mẫu (K1, K2) kèm đề mẫu chỉ với 1 chạm, hoặc tự tạo lớp mới.</p>
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" onclick="teacherSeedClassesToFirebase()">Khởi tạo nhanh 2 lớp mẫu (K1, K2) &amp; đề mẫu lên Firebase</button>
+              <button type="button" class="btn" onclick="appState.teacherTab='classes'; render();">Tự tạo lớp mới</button>
+            </div>
           </section>
         `;
       }
 
       const today = getTodayDateStr();
-      const students = Object.values(appState.studentsMap || {})
+      const q = slugifyName(appState.teacherSearch || '');
+      const allClassStudents = Object.values(appState.studentsMap || {})
         .filter(s => s.classId === cls.id)
         .sort((a, b) => (b.weeklyMinutes || 0) - (a.weeklyMinutes || 0));
+      const students = q
+        ? allClassStudents.filter(s => slugifyName(s.name).includes(q) || String(s.phone3 || '').includes(q))
+        : allClassStudents;
 
-      const activeTodayCount = students.filter(s => s.lastStudyDate === today && (s.todayMinutes || 0) > 0).length;
-      const inactive2Days = students.filter(s => daysBetween(s.lastStudyDate, today) >= 2).length;
-      const totalWeak = students.reduce((sum, s) => sum + (s.weakCount || 0), 0);
+      const activeTodayCount = allClassStudents.filter(s => s.lastStudyDate === today && (s.todayMinutes || 0) > 0).length;
+      const inactive2Days = allClassStudents.filter(s => daysBetween(s.lastStudyDate, today) >= 2).length;
+      const totalWeak = allClassStudents.reduce((sum, s) => sum + (s.weakCount || 0), 0);
 
       return `
         <div class="kpi-grid">
-          <div class="kpi-card"><div class="kpi-label">Học viên lớp ${esc(cls.id)}</div><div class="kpi-val tabular">${students.length}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Học viên lớp ${esc(cls.id)}</div><div class="kpi-val tabular">${allClassStudents.length}</div></div>
           <div class="kpi-card"><div class="kpi-label">Đã học hôm nay</div><div class="kpi-val tabular" style="color:var(--teal);">${activeTodayCount}</div></div>
           <div class="kpi-card"><div class="kpi-label">Nghỉ ≥ 2 ngày</div><div class="kpi-val tabular" style="color:${inactive2Days ? 'var(--danger)' : 'var(--text-primary)'};">${inactive2Days}</div></div>
           <div class="kpi-card"><div class="kpi-label">Tổng câu còn vấp</div><div class="kpi-val tabular" style="color:var(--amber-dark);">${totalWeak}</div></div>
@@ -3285,7 +3298,10 @@ service cloud.firestore {
               <h2 class="section-title">Tiến độ học viên · ${esc(cls.name)}</h2>
               <p class="section-desc">Cập nhật tự động theo thời gian thực khi học viên hoàn thành phiên học.</p>
             </div>
-            <button type="button" class="btn btn-sm" onclick="exportTeacherCsv()">Xuất file CSV</button>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <input id="teacher-search-input" type="text" class="input" style="width:190px; min-height:36px; padding:6px 10px; font-size:13px;" placeholder="Tìm tên hoặc 3 số SĐT..." value="${esc(appState.teacherSearch)}" oninput="handleTeacherSearch(this)" />
+              <button type="button" class="btn btn-sm" onclick="exportTeacherCsv()">Xuất file CSV</button>
+            </div>
           </div>
 
           ${students.length ? `
@@ -3298,7 +3314,7 @@ service cloud.firestore {
                     <th>Hôm nay / Tuần</th>
                     <th>Phiên 30p đã xong</th>
                     <th>Trạng thái</th>
-                    <th>Câu còn vấp</th>
+                    <th>Câu vấp</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -3306,144 +3322,184 @@ service cloud.firestore {
                   ${students.map(s => {
                     const st = getActivityStatus(s, today);
                     const minsToday = s.lastStudyDate === today ? (s.todayMinutes || 0) : 0;
-                    const info = getPartInfo(s.currentWeek || 1);
+                    const pInfo = getPartInfo(s.currentWeek || 1);
                     return `
                       <tr>
                         <td>
                           <strong>${esc(s.name)}</strong>
-                          <div style="font-size:12px; color:var(--text-muted);" class="tabular">***${esc(s.phone3)}</div>
+                          <div class="section-desc tabular" style="font-size:12px;">***${esc(s.phone3)}</div>
                         </td>
-                        <td class="tabular">Tuần ${s.currentWeek || 1}<div style="font-size:12px; color:var(--text-muted);">${info.label}</div></td>
+                        <td class="tabular">Tuần ${s.currentWeek || 1} <span class="section-desc" style="font-size:12px;">(${pInfo.label})</span></td>
                         <td class="tabular"><strong>${minsToday}p</strong> / ${s.weeklyMinutes || 0}p</td>
                         <td class="tabular">${s.setsDoneCount || 0} / 12 phiên</td>
                         <td><span class="pill ${st.badge}">${st.label}</span></td>
-                        <td style="max-width:220px;">
-                          ${s.weakCount ? `<span class="pill pill-amber">${s.weakCount} câu</span><div style="font-size:12px; color:var(--text-muted); margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${esc(s.weakSummary)}">${esc(s.weakSummary)}</div>` : `<span style="color:var(--text-muted); font-size:12.5px;">Không có</span>`}
+                        <td>
+                          ${s.weakCount ? `<span class="pill pill-amber tabular">${s.weakCount} câu</span>` : `<span class="section-desc">0</span>`}
                         </td>
-                        <td><button type="button" class="btn btn-sm" onclick="openStudentDetailModal('${esc(s.id)}')">Chi tiết</button></td>
+                        <td style="text-align:right;">
+                          <button type="button" class="btn btn-sm" onclick="openStudentDetailModal('${esc(s.id)}')">Chi tiết</button>
+                        </td>
                       </tr>
                     `;
                   }).join('')}
                 </tbody>
               </table>
             </div>
-          ` : `<p class="section-desc">Chưa có học viên nào đăng nhập vào lớp này.</p>`}
+          ` : `
+            <p class="section-desc" style="padding:18px 0; text-align:center;">
+              ${allClassStudents.length ? 'Không tìm thấy học viên khớp với từ khóa.' : 'Chưa có học viên nào đăng nhập vào lớp này.'}
+            </p>
+          `}
         </section>
       `;
     }
 
+    function handleTeacherSearch(inputEl) {
+      const pos = inputEl.selectionStart || inputEl.value.length;
+      appState.teacherSearch = inputEl.value;
+      render();
+      const el = document.getElementById('teacher-search-input');
+      if (el) {
+        el.focus();
+        try { el.setSelectionRange(pos, pos); } catch (e) {}
+      }
+    }
+
     function renderTeacherClassesTab() {
       const cls = appState.classes.find(c => c.id === appState.teacherClassId) || appState.classes[0];
-      const roster = cls ? (cls.whitelist || []) : [];
+      const roster = (cls && cls.whitelist) ? cls.whitelist : [];
 
       return `
+        <section class="card">
+          <h2 class="section-title" style="margin-bottom:4px;">Tạo lớp học mới</h2>
+          <p class="section-desc" style="margin-bottom:14px;">Mỗi lớp có bộ đề mẫu, danh sách học viên và bảng theo dõi riêng biệt.</p>
+          <form onsubmit="teacherCreateClass(event)" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+            <div style="flex:0 0 120px;">
+              <label class="field-label" for="new-cls-id">Mã lớp</label>
+              <input id="new-cls-id" type="text" class="input" placeholder="VD: K3" />
+            </div>
+            <div style="flex:1; min-width:200px;">
+              <label class="field-label" for="new-cls-name">Tên hiển thị</label>
+              <input id="new-cls-name" type="text" class="input" placeholder="VD: K3 — Tối T3/T6" />
+            </div>
+            <button type="submit" class="btn btn-primary">+ Tạo lớp</button>
+          </form>
+        </section>
+
         ${cls ? `
           <section class="card">
-            <h2 class="section-title" style="margin-bottom:4px;">Danh sách lớp (Whitelist) · ${esc(cls.name)}</h2>
-            <p class="section-desc" style="margin-bottom:14px;">Kiểm soát ai được phép đăng nhập vào lớp bằng Tên + 3 số cuối SĐT.</p>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+              <div>
+                <h2 class="section-title">Quyền truy cập · ${esc(cls.name)}</h2>
+                <p class="section-desc">Kiểm soát ai được phép đăng nhập vào lớp <strong>${esc(cls.id)}</strong>.</p>
+              </div>
+              <button type="button" class="btn btn-sm btn-danger-ghost" onclick="teacherDeleteClass('${esc(cls.id)}')">Xóa lớp ${esc(cls.id)}</button>
+            </div>
 
             <div class="toggle-row">
               <div>
-                <strong style="font-size:14px; display:block;">Bật/Tắt danh sách lớp (Whitelist)</strong>
-                <span class="section-desc">${cls.whitelistEnabled ? 'Đang BẬT: Chỉ học viên có tên và 3 số cuối SĐT bên dưới mới được vào lớp.' : 'Đang TẮT: Bất kỳ học viên nào nhập Tên + 3 số cuối SĐT đều có thể vào lớp.'}</span>
+                <strong style="font-size:14px;">Giới hạn theo danh sách lớp (Whitelist)</strong>
+                <div class="section-desc">
+                  ${cls.whitelistEnabled
+                    ? 'Đang BẬT — Chỉ học viên có tên &amp; 3 số cuối SĐT trong danh sách dưới mới được vào lớp.'
+                    : 'Đang TẮT — Mọi học viên đều có thể tự nhập tên &amp; 3 số cuối SĐT để vào lớp.'}
+                </div>
               </div>
               <button type="button" class="btn btn-sm ${cls.whitelistEnabled ? 'btn-primary' : ''}" onclick="teacherToggleWhitelist()">
                 ${cls.whitelistEnabled ? 'Đang BẬT' : 'Đang TẮT'}
               </button>
             </div>
 
-            <form onsubmit="teacherAddRosterStudent(event)" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-              <input id="roster-name" type="text" class="input" style="flex:1; min-width:180px;" placeholder="Họ và tên học viên (VD: Lan Chi)" />
-              <input id="roster-phone3" type="text" inputmode="numeric" maxlength="3" class="input tabular" style="width:140px;" placeholder="3 số cuối SĐT" />
-              <button type="submit" class="btn btn-primary">Thêm học viên</button>
+            <form onsubmit="teacherAddRosterStudent(event)" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px;">
+              <div style="flex:1; min-width:180px;">
+                <label class="field-label" for="roster-name">Họ và tên học viên</label>
+                <input id="roster-name" type="text" class="input" placeholder="VD: Lan Chi" />
+              </div>
+              <div style="flex:0 0 140px;">
+                <label class="field-label" for="roster-phone3">3 số cuối SĐT</label>
+                <input id="roster-phone3" type="text" inputmode="numeric" maxlength="3" class="input tabular" placeholder="VD: 774" />
+              </div>
+              <button type="submit" class="btn btn-primary">+ Thêm vào danh sách</button>
             </form>
 
             <div class="field-group">
               <label class="field-label" for="bulk-roster-input">Hoặc dán nhanh nhiều học viên (mỗi dòng: Tên - 3 số cuối SĐT)</label>
-              <textarea id="bulk-roster-input" class="textarea" style="font-family:inherit; font-size:13.5px;" placeholder="Nguyễn Minh Anh - 482&#10;Trần Quốc Bảo - 315"></textarea>
+              <textarea id="bulk-roster-input" class="textarea" style="min-height:80px;" placeholder="Minh Anh - 482&#10;Quốc Bảo - 315&#10;Lan Chi - 774"></textarea>
               <div style="margin-top:8px;">
                 <button type="button" class="btn btn-sm" onclick="teacherBulkImportRoster()">Nhập nhanh danh sách</button>
               </div>
             </div>
 
-            <strong style="font-size:13.5px; display:block; margin-bottom:8px;">Danh sách lớp hiện tại (${roster.length} học viên)</strong>
-            ${roster.length ? roster.map((r, i) => `
-              <div class="group-row">
-                <span><strong>${esc(r.name)}</strong> · <span class="tabular">***${esc(r.phone3)}</span></span>
-                <button type="button" class="btn btn-sm btn-danger-ghost" onclick="teacherRemoveRoster(${i})">Xóa</button>
-              </div>
-            `).join('') : `<p class="section-desc">Danh sách đang trống.</p>`}
+            <div>
+              <strong style="font-size:13.5px; display:block; margin-bottom:8px;">Danh sách được phép vào lớp (${roster.length})</strong>
+              ${roster.length ? roster.map((r, i) => `
+                <div class="group-row">
+                  <span><strong>${esc(r.name)}</strong> <span class="section-desc tabular">(***${esc(r.phone3)})</span></span>
+                  <button type="button" class="btn btn-sm btn-danger-ghost" onclick="teacherRemoveRoster(${i})">Xóa</button>
+                </div>
+              `).join('') : `<p class="section-desc">Danh sách đang trống.</p>`}
+            </div>
           </section>
         ` : ''}
-
-        <section class="card">
-          <h2 class="section-title" style="margin-bottom:4px;">Tạo lớp học mới</h2>
-          <p class="section-desc" style="margin-bottom:14px;">Mỗi lớp có bộ đề mẫu và bảng theo dõi học viên riêng biệt.</p>
-
-          <form onsubmit="teacherCreateClass(event)" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px;">
-            <input id="new-cls-id" type="text" class="input" style="width:120px;" placeholder="Mã lớp (K3)" />
-            <input id="new-cls-name" type="text" class="input" style="flex:1; min-width:200px;" placeholder="Tên lớp (VD: K3 — Tối T3/T6)" />
-            <button type="submit" class="btn btn-primary">Tạo lớp</button>
-          </form>
-
-          <strong style="font-size:13.5px; display:block; margin-bottom:8px;">Tất cả lớp học (${appState.classes.length})</strong>
-          ${appState.classes.map(c => `
-            <div class="group-row">
-              <div>
-                <strong>${esc(c.name)}</strong>
-                <span class="pill ${c.whitelistEnabled ? 'pill-amber' : 'pill-slate'}" style="margin-left:6px;">${c.whitelistEnabled ? 'Theo danh sách' : 'Mở tự do'}</span>
-              </div>
-              <button type="button" class="btn btn-sm btn-danger-ghost" onclick="teacherDeleteClass('${esc(c.id)}')">Xóa lớp</button>
-            </div>
-          `).join('')}
-        </section>
       `;
     }
 
     function renderTeacherTemplatesTab() {
       const cls = appState.classes.find(c => c.id === appState.teacherClassId) || appState.classes[0];
-      if (!cls) return `<section class="card"><p class="section-desc">Hãy tạo lớp trước khi cài đặt đề mẫu.</p></section>`;
+      if (!cls) {
+        return `<section class="card"><p class="section-desc">Hãy tạo ít nhất 1 lớp trước khi cài đặt đề mẫu.</p></section>`;
+      }
+
       const w = appState.teacherTemplateWeek || 1;
       const info = getPartInfo(w);
       const tpl = getTeacherWeekTemplate(cls, w);
 
-      const renderTplRows = (sec, arr) => arr.length ? arr.map((t, i) => `
+      const renderTplRows = (key, list) => list.length ? list.map((t, i) => `
         <div class="topic-3col-row">
-          <input type="text" class="input" value="${esc(t.title)}" placeholder="Tên chủ đề" oninput="getTeacherWeekTemplate(appState.classes.find(c=>c.id===appState.teacherClassId), ${w}).${sec}[${i}].title=this.value" />
-          <input type="number" min="1" max="25" class="input tabular" value="${t.count}" onchange="getTeacherWeekTemplate(appState.classes.find(c=>c.id===appState.teacherClassId), ${w}).${sec}[${i}].count=clampNum(this.value,1,25); render();" />
-          <input type="number" min="1" max="50" class="input tabular" value="${t.startNum || 1}" onchange="getTeacherWeekTemplate(appState.classes.find(c=>c.id===appState.teacherClassId), ${w}).${sec}[${i}].startNum=clampNum(this.value,1,50); render();" />
-          <button type="button" class="btn-icon" onclick="getTeacherWeekTemplate(appState.classes.find(c=>c.id===appState.teacherClassId), ${w}).${sec}.splice(${i},1); render();">&times;</button>
+          <input type="text" class="input" value="${esc(t.title)}" placeholder="Tên chủ đề" oninput="getTeacherWeekTemplate(appState.classes.find(c=>c.id==='${esc(cls.id)}'), ${w}).${key}[${i}].title=this.value" />
+          <input type="number" min="1" max="25" class="input tabular" value="${t.count}" onchange="getTeacherWeekTemplate(appState.classes.find(c=>c.id==='${esc(cls.id)}'), ${w}).${key}[${i}].count=clampNum(this.value,1,25); render();" />
+          <input type="number" min="1" max="50" class="input tabular" value="${t.startNum || 1}" onchange="getTeacherWeekTemplate(appState.classes.find(c=>c.id==='${esc(cls.id)}'), ${w}).${key}[${i}].startNum=clampNum(this.value,1,50); render();" />
+          <button type="button" class="btn-icon" onclick="getTeacherWeekTemplate(appState.classes.find(c=>c.id==='${esc(cls.id)}'), ${w}).${key}.splice(${i},1); render();" title="Xóa">&times;</button>
         </div>
       `).join('') : `<p class="section-desc" style="margin-bottom:8px;">Chưa có chủ đề mẫu nào.</p>`;
 
       return `
         <section class="card">
+          <h2 class="section-title" style="margin-bottom:4px;">Đề mẫu cho lớp ${esc(cls.name)}</h2>
+          <p class="section-desc" style="margin-bottom:14px;">Học viên có thể bấm <strong>Lấy đề mẫu của giáo viên</strong> khi thiết lập tuần (hoặc khôi phục lại bất kỳ lúc nào) mà không ảnh hưởng đến nhau.</p>
+
+          <div class="week-group-label">Tuần 1–3 · Speaking Part 1</div>
+          <div class="week-grid">
+            ${[1, 2, 3].map(wk => `<button type="button" class="pill-btn ${w === wk ? 'active' : ''}" onclick="appState.teacherTemplateWeek=${wk}; render();">Tuần ${wk}</button>`).join('')}
+          </div>
+          <div class="week-group-label">Tuần 4–6 · Speaking Part 3</div>
+          <div class="week-grid">
+            ${[4, 5, 6].map(wk => `<button type="button" class="pill-btn ${w === wk ? 'active' : ''}" onclick="appState.teacherTemplateWeek=${wk}; render();">Tuần ${wk}</button>`).join('')}
+          </div>
+          <div class="week-group-label">Tuần 7–11 · Speaking Part 2 (Cue Card)</div>
+          <div class="week-grid">
+            ${[7, 8, 9, 10, 11].map(wk => `<button type="button" class="pill-btn ${w === wk ? 'active' : ''}" onclick="appState.teacherTemplateWeek=${wk}; render();">Tuần ${wk}</button>`).join('')}
+          </div>
+        </section>
+
+        <section class="card">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
-            <div>
-              <h2 class="section-title">Đề mẫu lớp ${esc(cls.name)} · Tuần ${w} (${info.label})</h2>
-              <p class="section-desc">Lưu lên Firebase để học viên trong lớp có thể bấm "Lấy đề mẫu của giáo viên".</p>
-            </div>
+            <h3 class="section-title" style="margin:0;">Nội dung Tuần ${w} · ${info.label}</h3>
             <button type="button" class="btn btn-primary btn-sm" onclick="teacherSaveTemplate()">Lưu đề mẫu Tuần ${w}</button>
           </div>
 
-          <div class="week-grid" style="margin-bottom:18px;">
-            ${[1,2,3,4,5,6,7,8,9,10,11].map(wk => `
-              <button type="button" class="pill-btn ${w === wk ? 'active' : ''}" onclick="appState.teacherTemplateWeek=${wk}; render();">Tuần ${wk}</button>
-            `).join('')}
-          </div>
-
           <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-            <strong style="font-size:13.5px;">Bài tập trên lớp</strong>
-            <button type="button" class="text-link" onclick="getTeacherWeekTemplate(appState.classes.find(c=>c.id===appState.teacherClassId), ${w}).prepTopics.push({id:genId('tp'),title:'',count:5,startNum:1}); render();">+ Thêm chủ đề</button>
+            <strong style="font-size:13.5px;">Bài tập trên lớp (Prep)</strong>
+            <button type="button" class="text-link" onclick="getTeacherWeekTemplate(appState.classes.find(c=>c.id==='${esc(cls.id)}'), ${w}).prepTopics.push({id:genId('tp'),title:'',count:5,startNum:1}); render();">+ Thêm chủ đề</button>
           </div>
           <div class="topic-3col-header"><span>Tên chủ đề</span><span>Số câu hỏi</span><span>Từ câu hỏi số</span><span></span></div>
           ${renderTplRows('prepTopics', tpl.prepTopics)}
 
           <div style="display:flex; justify-content:space-between; margin:16px 0 6px; padding-top:12px; border-top:1px solid var(--border);">
-            <strong style="font-size:13.5px;">Bài tập về nhà (BTVN)</strong>
-            <button type="button" class="text-link" onclick="getTeacherWeekTemplate(appState.classes.find(c=>c.id===appState.teacherClassId), ${w}).hwTopics.push({id:genId('th'),title:'',count:3,startNum:1}); render();">+ Thêm chủ đề</button>
+            <strong style="font-size:13.5px;">Bài tập về nhà (Chủ đề mới)</strong>
+            <button type="button" class="text-link" onclick="getTeacherWeekTemplate(appState.classes.find(c=>c.id==='${esc(cls.id)}'), ${w}).hwTopics.push({id:genId('th'),title:'',count:4,startNum:1}); render();">+ Thêm chủ đề</button>
           </div>
-          <div class="topic-3col-header"><span>Tên chủ đề</span><span>Số câu hỏi</span><span>Từ câu hỏi số</span><span></span></div>
+          ${tpl.hwTopics.length ? `<div class="topic-3col-header"><span>Tên chủ đề</span><span>Số câu hỏi</span><span>Từ câu hỏi số</span><span></span></div>` : ''}
           ${renderTplRows('hwTopics', tpl.hwTopics)}
         </section>
       `;
@@ -3451,14 +3507,22 @@ service cloud.firestore {
 
     function renderTeacherFirebaseTab() {
       const savedTemp = localStorage.getItem(TEMP_FB_CONFIG_KEY) || '';
+      const totalClasses = appState.classes.length;
+      const totalStudents = Object.keys(appState.studentsMap || {}).length;
       return `
+        <div class="kpi-grid cols-3">
+          <div class="kpi-card"><div class="kpi-label">Project Firebase</div><div class="kpi-val" style="font-size:15px;">${esc(fb.projectId || 'Chưa kết nối')}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Số lớp trên Cloud</div><div class="kpi-val tabular">${totalClasses}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Số hồ sơ học viên</div><div class="kpi-val tabular">${totalStudents}</div></div>
+        </div>
+
         <section class="card">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
             <div>
               <h2 class="section-title">Trạng thái kết nối Firebase Firestore</h2>
               <p class="section-desc">
                 ${fb.connected
-                  ? `Đang kết nối Project: <strong>${esc(fb.projectId)}</strong> (${fb.source === 'hardcoded' ? 'Gắn cứng trong file HTML' : 'Cấu hình thử nghiệm trên trình duyệt'}).`
+                  ? `Đang kết nối Project: <strong>${esc(fb.projectId)}</strong> (${fb.source === 'hardcoded' ? 'Đã gắn sẵn trong file HTML' : 'Cấu hình thử nghiệm trên trình duyệt'}).`
                   : 'Chưa có Firebase Config — ứng dụng đang chạy ở Chế độ dùng thử cục bộ (localStorage).'}
               </p>
             </div>
@@ -3468,29 +3532,27 @@ service cloud.firestore {
           ${fb.errorText ? `<div class="error-msg">Chẩn đoán lỗi: ${esc(fb.errorText)}</div>` : ''}
 
           <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px;">
-            <button type="button" class="btn btn-primary btn-sm" onclick="teacherSeedClassesToFirebase()" ${!fb.connected ? 'disabled' : ''}>Khởi tạo 2 lớp mẫu (K1, K2) lên Firebase</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="teacherSeedClassesToFirebase()" ${!fb.connected ? 'disabled' : ''}>Khởi tạo nhanh 2 lớp mẫu (K1, K2) &amp; đề mẫu lên Firebase</button>
           </div>
 
-          <div class="field-group">
-            <label class="field-label" for="fb-config-input">Dán nhanh Firebase Config để test ngay trên Preview (trước khi gắn vào index.html)</label>
-            <textarea id="fb-config-input" class="textarea" placeholder='{&#10;  "apiKey": "AIzaSy...",&#10;  "authDomain": "your-app.firebaseapp.com",&#10;  "projectId": "your-app",&#10;  "storageBucket": "your-app.appspot.com",&#10;  "messagingSenderId": "123456789",&#10;  "appId": "1:123456789:web:abc"&#10;}'>${esc(savedTemp)}</textarea>
-            <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary btn-sm" onclick="teacherSaveTempFirebaseConfig()">Lưu &amp; Kết nối thử ngay</button>
-              ${savedTemp ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="teacherResetTempFirebaseConfig()">Xóa cấu hình tạm</button>` : ''}
+          ${fb.source !== 'hardcoded' ? `
+            <div class="field-group" style="padding-top:14px; border-top:1px solid var(--border);">
+              <label class="field-label" for="fb-config-input">Dán nhanh Firebase Config để test trên trình duyệt này</label>
+              <textarea id="fb-config-input" class="textarea" placeholder='{"apiKey": "...", "projectId": "..."}'>${esc(savedTemp)}</textarea>
+              <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="teacherSaveTempFirebaseConfig()">Lưu &amp; Kết nối thử</button>
+                ${savedTemp ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="teacherResetTempFirebaseConfig()">Xóa cấu hình tạm</button>` : ''}
+              </div>
             </div>
-          </div>
+          ` : ''}
 
-          <div class="banner banner-blue" style="margin-bottom:16px;">
-            <div>
-              <strong>Lưu ý khi up lên GitHub Pages:</strong> Để học viên mở trên điện thoại tự động kết nối được, hãy mở file <code>index.html</code> và dán 6 thông số vào biến <code>MY_FIREBASE_CONFIG</code> ở ngay đầu thẻ <code>&lt;script&gt;</code>.
+          <div style="padding-top:14px; border-top:1px solid var(--border);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
+              <strong>Firestore Security Rules (Dán vào mục Firestore Database → Rules)</strong>
+              <button type="button" class="btn btn-sm btn-primary" onclick="copyText(FIRESTORE_RULES_SNIPPET, 'Đã sao chép Firestore Security Rules!')">Sao chép Rules</button>
             </div>
+            <div class="code-block">${esc(FIRESTORE_RULES_SNIPPET)}</div>
           </div>
-
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
-            <strong>Firestore Security Rules (Dán vào mục Firestore Database → Rules)</strong>
-            <button type="button" class="btn btn-sm btn-primary" onclick="copyText(FIRESTORE_RULES_SNIPPET, 'Đã sao chép Firestore Security Rules!')">Sao chép Rules</button>
-          </div>
-          <div class="code-block">${esc(FIRESTORE_RULES_SNIPPET)}</div>
         </section>
       `;
     }
